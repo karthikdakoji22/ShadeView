@@ -1,0 +1,119 @@
+{% extends 'layout.html' %}
+
+{% block title %}Shade Analysis Report - {{ patient_name }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-4 max-w-4xl bg-white shadow-lg rounded-lg my-8">
+    <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Tooth Shade Analysis Report</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-gray-50 p-4 rounded-md shadow-sm">
+            <h2 class="text-xl font-semibold text-gray-700 mb-3">Patient Information</h2>
+            <p><strong>Patient Name:</strong> {{ patient_name }}</p>
+            <p><strong>Analysis Date:</strong> {{ analysis_date }}</p>
+            <p><strong>Correction Method:</strong> {{ correction_method }}</p>
+            <p><strong>Color Reference Used:</strong> {{ reference_tab.replace('_', ' ').title() }}</p>
+        </div>
+
+        <div class="bg-gray-50 p-4 rounded-md shadow-sm">
+            <h2 class="text-xl font-semibold text-gray-700 mb-3">Uploaded Image</h2>
+            {% if image_filename %}
+            <img src="{{ url_for('uploaded_file', filename=image_filename) }}" alt="Uploaded Tooth Image" class="w-full h-auto rounded-md shadow-md object-contain max-h-64">
+            {% else %}
+            <p class="text-gray-500">No image uploaded for this report.</p>
+            {% endif %}
+            <div class="mt-4 text-center">
+                <a href="{{ url_for('download_report', filename=report_filename) }}" class="inline-block bg-blue-600 text-white px-4 py-2 rounded-md shadow hover:bg-blue-700 transition-colors">Download PDF Report</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Detected Shades</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-blue-50 p-4 rounded-md shadow-sm">
+                <h3 class="text-lg font-medium text-blue-800 mb-2">Rule-based / Delta E Detection</h3>
+                <p><strong>Incisal Zone:</strong> {{ shades.incisal | default('N/A') }}</p>
+                <p><strong>Middle Zone:</strong> {{ shades.middle | default('N/A') }}</p>
+                <p><strong>Cervical Zone:</strong> {{ shades.cervical | default('N/A') }}</p>
+                {% if shades.overall_ml_shade and shades.overall_ml_shade != 'ML Bypassed' %}
+                <p><strong>Overall AI Prediction (ML):</strong> {{ shades.overall_ml_shade }}</p>
+                {% endif %}
+            </div>
+            <div class="bg-green-50 p-4 rounded-md shadow-sm">
+                <h3 class="text-lg font-medium text-green-800 mb-2">Delta E 2000 Matched Shades (Perceptual Match)</h3>
+                <p><strong>Overall Delta E Match:</strong> {{ shades.delta_e_matched_shades.overall | default('N/A') }} (dE: {{ shades.delta_e_matched_shades.overall_delta_e | default('N/A') }})</p>
+                <p><strong>Incisal Zone Delta E Match:</strong> {{ shades.delta_e_matched_shades.incisal | default('N/A') }} (dE: {{ shades.delta_e_matched_shades.incisal_delta_e | default('N/A') }})</p>
+                <p><strong>Middle Zone Delta E Match:</strong> {{ shades.delta_e_matched_shades.middle | default('N/A') }} (dE: {{ shades.delta_e_matched_shades.middle_delta_e | default('N/A') }})</p>
+                <p><strong>Cervical Zone Delta E Match:</strong> {{ shades.delta_e_matched_shades.cervical | default('N/A') }} (dE: {{ shades.delta_e_matched_shades.cervical_delta_e | default('N/A') }})</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-8 bg-yellow-50 p-4 rounded-md shadow-sm">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Shade Detection Accuracy Confidence</h2>
+        <p><strong>Overall Confidence:</strong> {{ shades.accuracy_confidence.overall_percentage | default('N/A') }}%</p>
+        <p class="text-sm text-gray-600"><strong>Notes:</strong> {{ shades.accuracy_confidence.notes | default('N/A') }}</p>
+    </div>
+
+    <div class="mb-8">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Advanced AI Insights (Simulated)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-purple-50 p-4 rounded-md shadow-sm">
+                <h3 class="text-lg font-medium text-purple-800 mb-2">Tooth Analysis</h3>
+                <p><strong>Simulated Overall Shade (Detailed):</strong> {{ shades.tooth_analysis.simulated_overall_shade | default('N/A') }}</p>
+                <p><strong>Simulated Condition:</strong> {{ shades.tooth_analysis.tooth_condition | default('N/A') }}</p>
+                <p><strong>Simulated Stain Presence:</strong> {{ shades.tooth_analysis.stain_presence | default('N/A') }}</p>
+                <p><strong>Simulated Decay Presence:</strong> {{ shades.tooth_analysis.decay_presence | default('N/A') }}</p>
+                {% set overall_lab_data = shades.tooth_analysis.overall_lab %}
+                {% if overall_lab_data.L is number and overall_lab_data.a is number and overall_lab_data.b is number %}
+                    <p><strong>Simulated Overall LAB:</strong> L={{ overall_lab_data.L | round(2) }}, a={{ overall_lab_data.a | round(2) }}, b={{ overall_lab_data.b | round(2) }}</p>
+                {% else %}
+                    <p><strong>Simulated Overall LAB:</strong> L={{ overall_lab_data.L | default('N/A') }}, a={{ overall_lab_data.a | default('N/A') }}, b={{ overall_lab_data.b | default('N/A') }}</p>
+                {% endif %}
+            </div>
+            <div class="bg-orange-50 p-4 rounded-md shadow-sm">
+                <h3 class="text-lg font-medium text-orange-800 mb-2">Facial Aesthetics Analysis</h3>
+                <p><strong>Skin Tone:</strong> {{ shades.face_features.skin_tone | default('N/A') }}</p>
+                <p><strong>Lip Color:</strong> {{ shades.face_features.lip_color | default('N/A') }}</p>
+                <p><strong>Eye Contrast:</strong> {{ shades.face_features.eye_contrast | default('N/A') }}</p>
+                <p><strong>Facial Harmony Score:</strong> {{ shades.face_features.facial_harmony_score | default('N/A') }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-8 bg-red-50 p-4 rounded-md shadow-sm">
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">Aesthetic Shade Suggestion</h2>
+        <p><strong>Suggested Aesthetic Shade:</strong> {{ shades.aesthetic_suggestion.suggested_aesthetic_shade | default('N/A') }}</p>
+        <p><strong>Aesthetic Confidence:</strong> {{ shades.aesthetic_suggestion.aesthetic_confidence | default('N/A') }}</p>
+        <p class="text-sm text-gray-600"><strong>Recommendation Notes:</strong> {{ shades.aesthetic_suggestion.recommendation_notes | default('N/A') }}</p>
+    </div>
+
+    <div class="text-center text-gray-500 text-sm mt-8">
+        <p>DISCLAIMER: This report is based on simulated analysis for demonstration purposes only. It is not intended for clinical diagnosis, medical advice, or professional cosmetic planning. Always consult with a qualified dental or medical professional for definitive assessment, diagnosis, and treatment.</p>
+    </div>
+
+    <div class="mt-8 p-4 bg-gray-100 rounded-md shadow-inner">
+        <h3 class="text-xl font-semibold text-gray-700 mb-3">Provide Feedback</h3>
+        <p class="text-gray-600 mb-4">Help us improve the accuracy of our simulated analysis. Was the detected shade correct?</p>
+        <form action="{{ url_for('submit_feedback') }}" method="POST" class="space-y-4">
+            <input type="hidden" name="report_id" value="{{ report_id }}">
+            <div class="flex items-center space-x-4">
+                <label class="inline-flex items-center">
+                    <input type="radio" name="is_correct" value="true" class="form-radio text-green-600" onclick="document.getElementById('correct_shade_input_group').classList.add('hidden');">
+                    <span class="ml-2 text-gray-700">Yes, it was correct</span>
+                </label>
+                <label class="inline-flex items-center">
+                    <input type="radio" name="is_correct" value="false" class="form-radio text-red-600" onclick="document.getElementById('correct_shade_input_group').classList.remove('hidden');">
+                    <span class="ml-2 text-gray-700">No, it was incorrect</span>
+                </label>
+            </div>
+            <div id="correct_shade_input_group" class="hidden mt-4">
+                <label for="correct_shade" class="block text-gray-700 text-sm font-bold mb-2">If incorrect, what was the correct shade (e.g., A2, B1)?</label>
+                <input type="text" id="correct_shade" name="correct_shade" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" placeholder="e.g., A2">
+            </div>
+            <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded-md shadow hover:bg-indigo-700 transition-colors">Submit Feedback</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

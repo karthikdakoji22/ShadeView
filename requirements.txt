@@ -1,0 +1,8 @@
+Flask
+numpy
+opencv-python
+Pillow
+scikit-image
+fpdf
+sqlmodel
+gunicorn
